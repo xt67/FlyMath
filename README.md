@@ -2,11 +2,13 @@
 
 **[Open the live Python lab](https://fruit-fly-brain.vercel.app)** · [Data credits](DATA.md)
 
-The Vercel lab uses Flask and the same SciPy simulation as the local app. Choose a lesson, enter two digits and inspect a 12-step replay. The initial example uses 80 trials. Reset to start at zero or train up to 240 trials. Each URL describes a reproducible run. Download its checkpoint to continue locally with `python train.py --run imported --resume your-file.npz --trials 80`. GPU training, persistent history and background jobs run in the local version.
+The 3D classroom uses the original Three.js scene and controls. A Python Flask service runs the same SciPy model as the local trainer. Select **Step** for one prediction, **Run 80 trials** for one pass or **Start training** for continuous playback at 1×, 2×, 4× or 16×. Drag the scene to orbit. **Try a pair** tests inputs without changing the weights. **Load trained model** computes the 240-trial FlyWire checkpoint and lets you resume from there.
+
+Python computes batches of up to 20 trials. The browser plays the returned frames, saves each lesson, wiring and split separately, and pauses in hidden tabs. Pausing mid-batch keeps only the displayed trials. Use **Export** for a JSON report or a Python checkpoint. Continue locally with `python train.py --run imported --resume your-file.npz --trials 80`. The web service keeps no user database.
 
 Train a recurrent circuit on digit pairs and inspect what happens inside its 1,997 neurons. FlyMath uses 86,137 directed connections from a FlyWire v783 olfactory subgraph. Its inputs, neuron dynamics, output and supervised learning rule are mathematical models. This experiment does not demonstrate that a living fly can do arithmetic.
 
-The application, simulator, tests and training workers are written in Python. Streamlit and Plotly provide the browser interface. All computation runs on the Python host. No Node installation or browser session is required to train.
+Python handles neural dynamics, learning, evaluation and checkpoints. Browser JavaScript handles interaction and rendering. Three.js is bundled under its [MIT license](public/vendor/three.LICENSE.txt). The separate Streamlit dashboard supports local GPU runs and background jobs. No Node installation or browser session is required for the command-line trainer.
 
 ## Run locally
 
@@ -18,7 +20,9 @@ python -m venv .venv
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
-With an environment already active, use `python -m streamlit run app.py`. The default address is [127.0.0.1:8501](http://127.0.0.1:8501). This is a local, single-user lab. Keep its training controls private.
+To launch the **original 3D classroom** locally, run `.\.venv\Scripts\python.exe -m flask --app api.index run` and open [127.0.0.1:5000](http://127.0.0.1:5000). With the environment activated, the command is `python -m flask --app api.index run`.
+
+For the **local Streamlit dashboard**, run `python -m streamlit run app.py` in the active environment. Its default address is [127.0.0.1:8501](http://127.0.0.1:8501). This is a single-user lab. Keep its training controls private.
 
 1. Choose **Start training** for 240 trials, or **Step one trial** to follow a single update. A worker saves every 20 trials and at completion. Closing the tab leaves that worker running while the host stays awake.
 2. Pick two digits. **Play** shows the 12 computed activity states at the current checkpoint. Drag to orbit, or move the step slider. The 96 highlighted edges are the only ones the optimizer may change.

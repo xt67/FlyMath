@@ -175,7 +175,7 @@ class Session:
                     correct=guess == answer), grad, frames
 
     def train(self):
-        row, grad, _ = self.predict(self.next_pair(), training=True)
+        row, grad, self.last_frames = self.predict(self.next_pair(), training=True)
         # Recursive Gauss-Newton step with unit measurement variance.
         gain = np.einsum("ij,j->i", self.cov, grad)
         denom = 1 + gain @ grad

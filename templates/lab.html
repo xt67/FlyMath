@@ -1,158 +1,96 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>FlyMath · Circuit lab</title>
-<meta name="description" content="Train a simulated fruit fly neural circuit on arithmetic and explore its activity, one step at a time.">
-<style>
-*{box-sizing:border-box}
-:root{--ink:#142d27;--muted:#566c63;--line:#d5dfd8;--green:#00634e;--mint:#bdff91}
-body{margin:0;background:#f3f5ef;color:var(--ink);font:15px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-main,nav{width:min(1200px,93%);margin:auto}
-header{background:#fcfdf9;border-bottom:1px solid var(--line)}
-nav,.row,.actions,summary,.foot{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{height:70px}
-a{color:inherit;text-decoration:none}
-a:hover{text-decoration:underline}
-.brand{font-size:24px;font-weight:775;letter-spacing:-1.15px;display:flex;align-items:center;gap:9px}
-nav .links{font-size:14px;display:flex;gap:28px;font-weight:550}
-h1,h2,p{margin:0}
-h1{font-weight:630;font-size:clamp(27px,3vw,39px);line-height:1.2;letter-spacing:-1.5px}
-h2{font-size:19px;font-weight:630;letter-spacing:-.55px}
-.intro{margin:30px 0 20px}
-.intro p,small,.note,footer{color:var(--muted);font-size:13px}
-.intro p{font-size:15px;margin-top:5px}
-.tag,.mono,.eyebrow{font:12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.45px}
-.tag{border:1px solid var(--line);border-radius:30px;padding:7px 14px;white-space:nowrap}
-.tag i,.legend i{display:inline-block;border-radius:50%;width:8px;height:8px;margin-right:6px;background:#0d9670}
-.controls{display:grid;grid-template-columns:2fr 1.35fr 1fr 1fr .7fr .7fr auto;gap:12px;align-items:end;margin-bottom:20px}
-label{display:block;font-size:13px;font-weight:550;color:var(--muted)}
-select,button,.btn{font:inherit;font-size:14px;color:var(--ink);border:1px solid #cbd7cf;background:#fff;border-radius:9px;cursor:pointer;min-height:42px;padding:9px 13px;font-weight:550}
-select{display:block;width:100%;margin-top:5px;min-width:0}
-button:hover,select:hover,.btn:hover{border-color:var(--green);background:#edf7ef;text-decoration:none}
-button:disabled{opacity:.42;cursor:default}
-.primary{background:var(--green);color:white;border-color:var(--green)}
-.primary:hover{background:#074838}
-.grid{display:grid;grid-template-columns:minmax(0,1.76fr) minmax(335px,1fr);gap:18px}
-.card,.pane,details{background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.pane{position:relative;display:flex;flex-direction:column;justify-content:space-between;background:radial-gradient(ellipse at 48% 50%,#163f37,#092321 80%);color:#edfdf4;border:none;padding:22px 24px}
-.pane:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#a0ffe628 .8px,transparent 1px);background-size:22px 22px}
-.pane>*{position:relative}
-.pane small{color:#a6c3ba}
-.pane .eyebrow{display:flex;align-items:center;gap:8px;color:var(--mint)}
-.map{display:block;width:100%;margin:8px auto}
-.layer{opacity:0;animation:flash 6s steps(1,end) infinite}
-@keyframes flash{0%{opacity:1}8.33333%,100%{opacity:0}}
-#hold{position:absolute;opacity:0;pointer-events:none}
-#hold:checked~.map .layer{animation:none;opacity:0}
-#hold:checked~.map .decision{opacity:1}
-#hold:checked~.row .pause,#hold:not(:checked)~.row .play{display:none}
-#hold:focus-visible~.row label{outline:2px solid var(--mint)}
-.legend{display:flex;gap:16px;color:#c7ded6;font-size:12px;flex-wrap:wrap}
-.legend i{background:#8df2b6}
-.legend i.neg{background:#ff9d72}
-.legend i.line{background:#a3bfb9;height:2px;width:14px;border-radius:0;vertical-align:middle}
-.toggle{background:#ffffff0c;color:#e0fff3;border:1px solid #a0efc442;border-radius:30px;padding:7px 13px;cursor:pointer;font-size:12px}
-.side{display:grid;gap:16px}
-.card{padding:20px 22px}
-.eyebrow{text-transform:uppercase;font-weight:600;color:var(--muted);font-size:11px;letter-spacing:1px}
-.badge{padding:4px 10px;background:#edf4ea;color:#365946;border-radius:20px;font-size:12px;font-weight:550}
-.eq{font-size:clamp(26px,3vw,39px);line-height:1.28;letter-spacing:-1px;margin:12px 0 8px;font-weight:580;overflow-wrap:anywhere}
-.eq strong{color:var(--green)}
-.eq.long{font-size:26px}
-.note b{color:var(--ink)}
-.training{padding-top:18px}
-.reset{min-height:0;background:none;border:0;color:var(--green);padding:3px}
-.stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0 4px}
-.stats b{font-size:24px;font-weight:600;letter-spacing:-.65px;display:block}
-.stats small{display:block;font-size:12px}
-.plot{display:block;width:100%;height:77px;margin:4px 0}
-.actions{gap:8px;margin-top:13px;flex-wrap:wrap}
-.actions button{padding:9px 10px;flex:auto;font-size:13px}
-.foot{margin:18px 0;flex-wrap:wrap}
-.foot a{font-weight:600;font-size:14px;color:var(--green)}
-details{margin:12px 0}
-summary{cursor:pointer;padding:18px 22px;font-weight:600;list-style:none}
-summary:after{content:"+";font-size:20px}
-details[open] summary:after{content:"−"}
-table{width:100%;border-collapse:collapse;font-size:14px;text-align:center}
-td,th{padding:9px 5px;border-top:1px solid var(--line)}
-th{font-weight:550;background:#f6f9f5}
-.copy{padding:0 22px 22px;max-width:84ch;line-height:1.7}
-.copy a,footer a{text-decoration:underline}
-footer{padding:14px 0 34px}
-@media(max-width:920px){.grid{grid-template-columns:1fr}.side{grid-template-columns:1fr 1.5fr}.controls{grid-template-columns:repeat(4,minmax(0,1fr))}.controls button{grid-column:span 2}.pane{min-height:360px}.intro .tag{display:none}}
-@media(max-width:630px){nav{height:60px}nav .links{gap:12px;font-size:13px}.side{grid-template-columns:1fr}.intro{margin-top:22px}.controls{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pane{padding:16px;min-height:300px}.legend{gap:7px;font-size:10px}.toggle{padding:6px 9px}.pane h2{font-size:16px}.pane small{font-size:11px}.row{gap:5px}.pane .eyebrow{font-size:10px}.card{padding:16px}.map{width:100%}.foot{margin:16px 0}}
-@media(prefers-reduced-motion:reduce){.layer{animation:none}.decision{opacity:1}}
-</style>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0b1016"><title>FlyMath • Neural learning lab</title>
+  <link rel="stylesheet" href="/style.css?v=3">
 </head>
 <body>
-<header><nav>
-<a class="brand" href="/">
-<svg width="36" height="36" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#0c493b"/><g stroke="#bcff99" stroke-width="1.5"><path d="M19 17C8 8 3 16 9 22Q12 25 19 17ZM21 17C32 8 37 16 31 22Q28 25 21 17Z"/><path d="M17 15L14 10M23 15L26 10M19 21L12 29M21 21L28 29"/></g><ellipse cx="20" cy="22" rx="3.2" ry="8" fill="#bcff99"/><circle cx="20" cy="13" r="3.3" fill="#bcff99"/></svg>FlyMath</a>
-<div class="links"><a href="#method">Method</a><a href="https://github.com/xt67/FlyMath">GitHub ↗</a></div>
-</nav></header>
-<main>
-<div class="row intro"><div><h1>Circuit lab</h1><p>Train a simulated fruit fly circuit on pairs of digits.</p></div><span class="tag"><i></i>Python · SciPy</span></div>
-<form action="/" method="get">
-<input type="hidden" name="trials" value="{{trials}}">
-<div class="controls">
-{% macro select(name,label,options,value) %}
-<label>{{label}}<select name="{{name}}">{% for id,text in options %}<option value="{{id}}"{% if id==value %} selected{% endif %}>{{text}}</option>{% endfor %}</select></label>
-{% endmacro %}
-<label>Lesson<select name="lesson">{% for id,task in lessons.items() %}<option value="{{id}}"{% if id==key %} selected{% endif %}>{{task[0]}}</option>{% endfor %}</select></label>
-{{select("wiring","Wiring",[("flywire","FlyWire"),("shuffled","Shuffled")],"shuffled" if control else "flywire")}}
-<label>Test split<select name="seed">{% for s in seeds %}<option{% if seed==s %} selected{% endif %}>{{s}}</option>{% endfor %}</select></label>
-{{select("view","View",[("front","Front"),("side","Side")],"side" if side else "front")}}
-{% for name,value in [("a",a),("b",b)] %}<label>Input {{name}}<select name="{{name}}">{% for n in range(10) %}<option{% if n==value %} selected{% endif %}>{{n}}</option>{% endfor %}</select></label>{% endfor %}
-<button class="primary" type="submit">Run simulation</button>
-</div>
-<div class="grid">
-<section class="pane">
-<input id="hold" type="checkbox" aria-label="Show the decision at step nine">
-<div class="row"><div><h2>Neural activity</h2><small>1,997 neurons · 86,137 connections</small></div>
-<label class="toggle" for="hold"><span class="pause">Ⅱ &nbsp; Hold step 9</span><span class="play">▶ &nbsp; Replay</span></label></div>
-<svg viewBox="0 0 760 352" class="map" role="img" aria-label="Twelve simulated activity states at the projected FlyWire neuron positions">
-<path d="{{edges}}" fill="none" stroke="#80ccbc" stroke-width=".55" opacity=".15"/>
-<path d="{{trained}}" fill="none" stroke="#c8ffca" stroke-width=".85" opacity=".44"/>
-{% for layer in layers %}<g class="layer{% if loop.index==9 %} decision{% endif %}" style="animation-delay:{{loop.index0 * 0.5}}s" stroke-linecap="round">
-{% for color,width,path in layer %}{% if path %}<path d="{{path}}" stroke="{{color}}" stroke-width="{{width}}" fill="none"/>{% endif %}{% endfor %}
-</g>{% endfor %}</svg>
-<div class="row"><div class="legend"><span><i></i>Positive</span><span><i class="neg"></i>Negative</span><span><i class="line"></i>Trainable</span></div><span class="eyebrow">12 steps</span></div>
-</section>
-<div class="side">
-<section class="card">
-<div class="row"><span class="eyebrow">Prediction</span><span class="badge">{{"Held-out pair" if held else "Training pair"}}</span></div>
-<div class="eq{% if key in ['diff','area'] %} long{% endif %}">{{equation}} = <strong>{{"%g"|format(pred.guess)}}</strong></div>
-<div class="note">Target <b>{{"%g"|format(pred.answer)}}</b> &nbsp; · &nbsp; Raw output <b>{{"%.4f"|format(pred.raw)}}</b></div>
-</section>
-<section class="card training">
-<div class="row"><h2>Training</h2><button name="action" value="reset" class="reset">↺ Reset</button></div>
-<div class="stats"><div><small>Trials</small><b>{{trials}}</b></div><div><small>Accuracy</small><b>{{score.hits*5}}%</b></div><div><small>Mean error</small><b>{{"%.3f"|format(score.mae)}}</b></div></div>
-<svg class="plot" viewBox="-5 0 490 110" preserveAspectRatio="none" role="img" aria-label="Held-out accuracy from zero to 240 trials">
-<path d="M0 10H480M0 50H480M0 90H480" stroke="#dbe5de" stroke-dasharray="5 4" fill="none"/>
-<polygon points="0,90 {{curve}} {{trials*2}},90" fill="#ddf6e7"/>
-<polyline points="{{curve}}" stroke="#008261" stroke-width="3" fill="none"/>
-{% for trial,hits in history %}<circle cx="{{trial*2}}" cy="{{90-hits*4}}" r="4" fill="#008261"><title>{{trial}} trials · {{hits*5}}%</title></circle>{% endfor %}
-<g fill="#62796c" font-size="14"><text x="0" y="108">0</text><text x="240" text-anchor="middle" y="108">120</text><text x="480" text-anchor="end" y="108">240 trials</text></g>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="fly" viewBox="0 0 32 32"><path d="M15 12C10 5 1 6 3 15c1 5 7 4 12-3Zm2 0C22 5 31 6 29 15c-1 5-7 4-12-3Z"/><path d="M14 15c-6 14-15 5 0 0Zm4 0c6 14 15 5 0 0Z"/><path d="M16 8V27M13 4l3 4 3-4"/></symbol>
+ <symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.5"/></symbol>
+ <symbol id="save" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m6 4 13 8-13 8Z"/></symbol>
+ <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" d="M8 5v14M16 5v14"/></symbol>
+ <symbol id="step" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7ZM19 5v14"/></symbol>
+ <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
+ <symbol id="pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-8 4 16 3-8h5"/></symbol>
+ <symbol id="focus" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="3"/></symbol>
+ <symbol id="book" viewBox="0 0 24 24"><path d="M3 5q5-2 9 1 4-3 9-1v14q-5-2-9 1-4-3-9-1ZM12 6v13"/></symbol>
+ <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3 6h1m-1 6h1m-1 6h1"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
 </svg>
-<div class="note"><b>{{score.hits}} / 20</b> test pairs correct &nbsp; · &nbsp; {{changed}} weights changed</div>
-<div class="actions">
-<button name="action" value="step" {% if trials>=limit %}disabled{% endif %}>+1 trial</button>
-<button name="action" value="train" {% if trials>=limit %}disabled{% endif %}>+{{[80,limit-trials]|min if trials<limit else 80}} trials</button>
-<button name="action" value="finish" class="primary" {% if trials>=limit %}disabled{% endif %}>{{"Train to 240" if trials<limit else "Complete"}}</button>
-</div>
-</section>
-</div></div>
-<div class="foot"><small>FlyWire v783 · {{'Shuffled control' if control else 'Olfactory circuit'}} · Split {{seed}}</small>
-<button name="action" value="download" class="btn">↓ Download checkpoint</button></div>
-</form>
-<details><summary>Review all 20 test pairs</summary><table><thead><tr><th>a</th><th>b</th><th>Prediction</th><th>Target</th><th>Result</th></tr></thead><tbody>
-{% for r in score.rows %}<tr><td>{{r.a}}</td><td>{{r.b}}</td><td>{{"%g"|format(r.guess)}}</td><td>{{"%g"|format(r.answer)}}</td><td>{{"Correct" if r.correct else "Miss"}}</td></tr>{% endfor %}
-</tbody></table></details>
-<details id="method"><summary>How the experiment works</summary><p class="copy">A Python model uses connectivity from a fruit fly olfactory circuit. The two digits drive simulated neurons for eight steps. Activity at step nine determines the prediction. The replay shows twelve steps and a sample of the wiring, including all 96 trainable connections.</p>
-<p class="copy">An experiment starts with 80 training pairs. Each full pass uses each pair once. The other 20 pairs stay unseen, including reversed pairs. Mean error is the mean absolute difference after rounding. Change the wiring to compare against a shuffled control on the same split.</p>
-<p class="copy">Each URL recreates a deterministic run with up to 240 trials. Reset for an untrained model. To train longer or use a GPU, download a checkpoint and follow the <a href="https://github.com/xt67/FlyMath#train-from-a-terminal">local guide</a>. This simulation does not establish that a living fly can do arithmetic.</p></details>
-<footer>FlyWire Consortium · CC BY-NC 4.0 &nbsp; · &nbsp; <a href="https://github.com/xt67/FlyMath/blob/main/DATA.md">Data and credits</a></footer>
-</main></body></html>
+<header><div class="bar wrap">
+ <h1><svg><use href="#fly"/></svg>FlyMath</h1><span class="tagline">Neural learning lab</span>
+ <span id="saved" role="status" class="quiet"></span>
+ <button class="ghost" id="notes"><svg><use href="#info"/></svg>Model notes</button>
+ <button id="export" aria-label="Export session and test results"><svg><use href="#save"/></svg><span>Export</span></button>
+</div></header>
+<main class="wrap">
+ <div id="error" role="alert" hidden></div>
+ <div class="dashboard">
+  <section id="stage" aria-label="3D fruit fly classroom">
+    <canvas id="world" aria-label="Drag to orbit the virtual fly and desk"></canvas>
+    <div id="fallback"></div>
+    <div class="cam"><span class="camId"><i></i> CAM 01</span> <span id="phase">Classroom</span></div>
+    <button class="overlay square" id="center" title="Reset camera" aria-label="Reset camera"><svg><use href="#focus"/></svg></button>
+    <div class="stageFoot"><span class="species"><em>Drosophila melanogaster</em><small>Virtual specimen 01</small></span><span class="drag">Drag to orbit</span></div>
+  </section>
+  <section class="panel controls">
+    <div class="row"><h2><svg><use href="#book"/></svg>Training</h2><span id="status" class="status">Ready</span></div>
+    <div class="selectors">
+     <label>Lesson<select id="lesson"></select></label>
+     <label>Wiring<select id="wiring"><option value="fly">FlyWire</option><option value="shuffle">Shuffled</option></select></label>
+    </div>
+    <div class="numbers">
+      <div><small>Trials</small><b id="count">0</b></div>
+      <div><small>Test accuracy</small><b id="score" class="mint">—</b></div>
+      <div><small>Mean error</small><b id="mae">—</b></div>
+    </div>
+    <div class="graph"><canvas id="accuracy" aria-label="Held-out accuracy over training"></canvas></div>
+    <div class="row exam"><span id="summary"></span><button class="link" id="test">Review test ↗</button></div>
+    <div class="row speed"><button class="link" id="pass" disabled title="Train 80 more examples">Run 80 trials</button><div id="speeds" role="group" aria-label="Target trials per second"></div></div>
+    <div class="actions">
+     <button class="primary" id="toggle" disabled>Connecting...</button>
+     <button id="single" disabled title="Train one example"><svg><use href="#step"/></svg>Step</button>
+     <button class="square" id="resetBtn" aria-label="Reset lesson" title="Reset lesson"><svg><use href="#reset"/></svg></button>
+    </div>
+    <div class="row checkpoint"><span id="changes">0 / 96 updated</span><button class="link" id="load">Load trained model</button></div>
+  </section>
+  <section class="panel brain">
+    <div class="row"><h2><svg><use href="#pulse"/></svg>Neural activity</h2><span class="note" id="circuitLabel">FlyWire v783</span></div>
+    <div class="signal">
+      <div class="map"><canvas id="cells" aria-label="Projection of 1,997 neuron positions"></canvas></div>
+      <div class="wave"><div class="legend"><span class="mint">● <span>Input</span></span><span class="lilac">● <span>Internal</span></span><small id="frameNo">12 steps</small></div>
+      <canvas id="trace" aria-label="Mean absolute cell activity during the displayed question"></canvas></div>
+    </div>
+    <div class="row foot"><span><b>1,997</b> neurons</span><span><b>86,137</b> connections</span><button class="link" id="probe">Try a pair</button><button class="link" id="inspect">Weights ↗</button></div>
+  </section>
+  <section class="panel log">
+    <div class="row"><h2><svg><use href="#list"/></svg>Recent trials</h2><button class="link" id="all">View log ↗</button></div>
+    <div id="recent"></div>
+  </section>
+ </div>
+ <footer>FlyWire Consortium · v783 subset via <a href="https://github.com/krezio/fly-arithmetic">fly-arithmetic</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> <span>Python simulation · v0.3</span></footer>
+</main>
+<dialog id="dialog"><div class="row"><h2 id="title"></h2><button id="closeBtn" class="square" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="content"></div></dialog>
+<template id="about">
+ <p>FlyMath simulates a small part of a fruit fly’s smell circuit using published FlyWire connectivity. The Python server runs the simulation, training and scoring. This browser displays the computed activity and keeps your progress. No living animal is connected.</p>
+ <h3>What learns?</h3>
+ <p>Two numbers stimulate groups of input cells directly. The model runs 12 steps from rest. At step 9 a fixed decoder compares the response with the original circuit on the same input. After predicting, the model uses the error to update 96 existing connection strengths by backpropagation through time and recursive Gauss–Newton updates. Each connection keeps its sign.</p>
+ <p>The 240-trial checkpoint for each FlyWire lesson comes from three passes over the training set. You can resume it or reset to the original wiring. The fly’s posture and wings visualise population activity. The model has no simulated eyes or biomechanical motor system.</p>
+ <h3>What do the charts mean?</h3>
+ <p>Dots show measured positions and simulated activity. The lines show mean absolute activation per population, not spikes. Each trial plays back its computed states, with some frames skipped at high speeds. Before training you see a preview of the first input.</p>
+ <p>Each lesson has its own weights. The 80 training pairs exclude 20 test pairs, including reversals. Accuracy counts exact matches after rounding to the nearest integer or half unit for integrals. Mean error is the average absolute difference after rounding. The test runs every 20 continuous trials and on pause or step.</p>
+ <h3>Try the control</h3>
+ <p>Switch wiring to Shuffled to randomise connection destinations while preserving the number of inputs and outputs per neuron. Train for the same trial count and compare. Both conditions use identical question order and numeric encoding.</p>
+ <p>Derivatives cover f(x) = ax² at x = b. Integrals cover ax from 0 to b. Inputs run from 0 to 9. These narrow tasks measure numeric prediction, not symbolic reasoning or learning in a living animal.</p>
+ <p>Progress stays in this browser per lesson and wiring. Export saves a Python checkpoint or a JSON report with weights, recent trials and test answers. The speed buttons set the target number of trials per second. Python computes short batches ahead of playback. Pausing keeps only the displayed updates.</p>
+ <p>Three.js renders the classroom. <a href="/vendor/three.LICENSE.txt">MIT license</a></p>
+ <p class="credit">FlyWire Consortium · Dorkenwald et al. and Schlegel et al. (2024). Adapted from <a href="https://github.com/krezio/fly-arithmetic">krezio/fly-arithmetic</a>. Data under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.</p>
+</template>
+<script id="config" type="application/json">{{ config|tojson }}</script>
+<script src="/vendor/three.min.js"></script>
+<script src="/scene.js?v=3"></script>
+<script src="/classroom.js?v=3"></script>
+</body></html>
