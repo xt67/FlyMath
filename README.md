@@ -1,5 +1,9 @@
 # FlyMath
 
+**[Open the live Python lab](https://fruit-fly-brain.vercel.app)** · [Data credits](DATA.md)
+
+The Vercel lab uses Flask and the same SciPy simulation as the local app. Choose a lesson, enter two digits and inspect a 12-step replay. The initial example uses 80 trials. Reset to start at zero or train up to 240 trials. Each URL describes a reproducible run. Download its checkpoint to continue locally with `python train.py --run imported --resume your-file.npz --trials 80`. GPU training, persistent history and background jobs run in the local version.
+
 Train a recurrent circuit on digit pairs and inspect what happens inside its 1,997 neurons. FlyMath uses 86,137 directed connections from a FlyWire v783 olfactory subgraph. Its inputs, neuron dynamics, output and supervised learning rule are mathematical models. This experiment does not demonstrate that a living fly can do arithmetic.
 
 The application, simulator, tests and training workers are written in Python. Streamlit and Plotly provide the browser interface. All computation runs on the Python host. No Node installation or browser session is required to train.
@@ -10,7 +14,7 @@ Use Python 3.11–3.13. From the extracted project directory on Windows, run the
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-local.txt
 .\.venv\Scripts\python.exe -m streamlit run app.py
 ```
 
