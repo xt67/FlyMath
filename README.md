@@ -1,32 +1,50 @@
 # FlyMath
 
-[Open the live classroom](https://fruit-fly-brain.vercel.app) · [Training results](data/benchmark.json) · [Data and credits](DATA.md)
+Train a recurrent circuit on digit pairs and inspect what happens inside its 1,997 neurons. FlyMath uses 86,137 directed connections from a FlyWire v783 olfactory subgraph. Its inputs, neuron dynamics, output and supervised learning rule are mathematical models. This experiment does not demonstrate that a living fly can do arithmetic.
 
-FlyMath trains a simulated circuit on arithmetic and two narrow calculus tasks. It uses 1,997 neurons and 86,137 directed connections from an olfactory subset of the adult female fruit fly connectome. The connectivity is based on anatomical data. The firing rates, numeric inputs, learning rule and movement mapping are computational models.
+The application, simulator, tests and training workers are written in Python. Streamlit and Plotly provide the browser interface. All computation runs on the Python host. No Node installation or browser session is required to train.
 
-## Run the experiment
+## Run locally
 
-Open the live site or open index.html with the data and vendor folders alongside it. No package installation is required.
+Use Python 3.11–3.13. From the extracted project directory on Windows, run the following in PowerShell.
 
-1. Pick a lesson and press **Step** to see one prediction, or **Start training** for continuous updates. **Run 80 trials** advances through one training pass at the selected speed. Drag the 3D scene to orbit. A fixed view is provided for devices without WebGL.
-2. **Weights** shows the original and current strengths of the 96 trainable edges. **Review test** reports all 20 held-out answers. Accuracy refreshes every 20 trials and on pause or step.
-3. **Load trained model** restores three passes of training for the selected FlyWire lesson and replaces that run after confirmation. Use **Resume** to continue. Reset clears only the current lesson and wiring combination.
-4. Switch to **Shuffled** and compare at equal trial counts. This control permutes destinations, preserving edge counts and node degrees. It may introduce duplicate edges and self-loops. The 96 eligible edges are selected again on this graph.
-5. **Export** downloads a JSON snapshot with weights, optimizer state, recent trials and test results. Progress stays in local browser storage when available. The simulation pauses in hidden tabs. Vercel serves the files and runs no background training.
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
 
-## What learns
+With an environment already active, use `python -m streamlit run app.py`. The default address is [127.0.0.1:8501](http://127.0.0.1:8501). This is a local, single-user lab. Keep its training controls private.
 
-Two digit magnitudes drive separate groups of inputs directly. There is no video recognition. Each trial computes 12 fresh firing-rate states from rest, with drive applied for eight steps. At step 9 a fixed signed sum of target-cell activations is compared to the untrained circuit's response to the same stimulus. Only this reference scalar is cached per pair. The difference is multiplied by a fixed gain of 1,024 and the lesson's output scale. No correct answer enters the forward simulation.
+1. Choose **Start training** for 240 trials, or **Step one trial** to follow a single update. A worker saves every 20 trials and at completion. Closing the tab leaves that worker running while the host stays awake.
+2. Pick two digits. **Play** shows the 12 computed activity states at the current checkpoint. Drag to orbit, or move the step slider. The 96 highlighted edges are the only ones the optimizer may change.
+3. Under **Test pairs**, inspect every held-out result. **Synapses** shows original and adjusted weights. The loss chart uses the mean squared error of unrounded predictions in each training batch.
+4. Create a second experiment with the same lesson, split and trial count. Enable **Shuffle destinations** to compare against a control. Shuffling preserves degrees but can introduce duplicate connections and self-loops.
+5. **Pause training** keeps the last committed checkpoint. Resume adds the number of trials specified. After a host crash, pause any stale worker before resuming. Download the NPZ to move a run between machines.
 
-The answer supplies supervised feedback after prediction. Backpropagation through time computes how the output depends on 96 existing edges with distinct internal targets, 48 from input neurons and 48 from other neurons. An online recursive Gauss–Newton update adjusts their strengths within 80% of the original magnitudes, preserving signs and topology. The decoder never trains. Each lesson has independent weights.
+## Train from a terminal
 
-The dots use projected neuron positions. Brightness and traces follow computed activity over the 12 steps. The head and wings illustrate average internal activation and the difference between two index groups. The leg movement, physical body and motor pathways are not simulated biologically. Fast playback can skip visual frames. Before training, the display previews the next input.
+```bash
+python train.py --run product --lesson mul --trials 240 --export product.npz
+python train.py --run product --trials 80
+python train.py --run control --lesson mul --shuffled --trials 240
+python train.py --run imported --resume product.npz --trials 80
+python train.py --run product --pause
+```
 
-## Reproduce the benchmark
+Lessons are `add`, `sub`, `mul`, `diff` and `area`. The CLI and dashboard share `runs/lab.sqlite3`. Each run stores a model, optimizer covariance, latest 40 pre-update predictions and checkpoint metrics. The dashboard plots up to 500 checkpoints. NPZ files carry the model, optimizer state and trial position. Import into a new run to start a separate history.
 
-Use Node 20 or newer. Run `node train.cjs` to regenerate data/trained.js and data/benchmark.json. Run `node tests/lab.test.js` for tests, including an independent finite difference check of the gradient. Run `node build.cjs` to generate an optional single-file FlyMath.html.
+The default SciPy engine uses an explicit backward pass. For optional autograd, install [PyTorch](https://pytorch.org/get-started/locally/) in an environment with NumPy and SciPy. Select `--backend cpu` or `--backend cuda` on a compatible GPU. If the PyTorch interpreter lives in a different environment, set `FLYMATH_TORCH_PYTHON` to its executable path before launching Streamlit. The PyTorch path computes the training forward pass and Jacobian through step 9. Evaluation, optimizer updates and full playback use NumPy and SciPy. The dashboard requires Streamlit 1.51 or newer.
 
-Five deterministic splits each use 80 training pairs, repeated for three shuffled passes, and 20 held-out pairs. Reversed pairs stay together. Both inputs range from 0 to 9. Training and testing use the same numeric domain. Rounding is to integers except for integrals, where it is to half units. The totals below include 100 predictions per cell across splits. Pairs can repeat across splits.
+## Reproduce the results
+
+```bash
+python -m unittest discover -s tests -v
+python benchmark.py
+python benchmark.py --backend cuda --output cuda-results.json
+```
+
+The last command is optional. Use `--first` for just split 9139. The benchmark retrains from scratch and exits with an error if the split, initial error, final correct count or mean absolute error differ from the [reference results](data/benchmark.json). The Python CPU and CUDA runs both matched all 50 reference records. Each engine ran 12,000 training trials.
 
 | Lesson | Target | FlyWire | Shuffled |
 |---|---|---:|---:|
@@ -36,6 +54,12 @@ Five deterministic splits each use 80 training pairs, repeated for three shuffle
 | Derivative of ax² at b | 2ab | 100/100 | 98/100 |
 | Integral of ax from 0 to b | ab²/2 | 37/100 | 42/100 |
 
-The browser checkpoint uses split 9139. Its integral score is 8/20. The five-split comparison does not establish that fly wiring is superior. The derivative task is scaled multiplication. These experiments evaluate numeric interpolation, not symbolic calculus or the intelligence of a living fly.
+Each of five deterministic splits uses 80 training pairs for three passes and 20 held-out pairs. Both orders stay in the same partition. Pairs can repeat across splits. Inputs range from 0 to 9. The fixed readout rounds to integers, or half units for integration. Derivatives here reduce to scaled multiplication. The test measures interpolation within this domain. The strong shuffled results give no clear evidence of an advantage from fly wiring.
 
-Code is covered by the repository license. The FlyWire data have separate noncommercial terms. See [DATA.md](DATA.md) and [the Three.js license](vendor/three.LICENSE.txt).
+## How it learns
+
+Each pair drives separate input groups for eight steps. A leaky tanh network starts at rest and produces 12 simulated activity states. At step 9 a fixed signed sum of target-cell activity is compared with the original circuit response to that pair. The gain is 1,024 times the lesson scale. The answer is only used after prediction.
+
+Backpropagation through time computes the sensitivity of this readout to 48 input and 48 recurrent edges. A recursive Gauss–Newton update adjusts their strengths while preserving their signs and limiting each change to 80% of its original magnitude. This is a firing-rate model. It does not reproduce biological spiking, sensory perception or body movement.
+
+See [data provenance and credits](DATA.md) for the separate FlyWire CC BY-NC 4.0 terms. The application code is [MIT licensed](LICENSE).

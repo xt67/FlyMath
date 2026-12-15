@@ -11,7 +11,7 @@ The olfactory circuit was selected, thresholded and normalized by [krezio/fly-ar
 - net_flywire_N2000.bin, Git blob f1fa72b10cf40dcb1f061dc9a186681ab6dd7b04
 - net_flywire_N2000.json, Git blob c4b918b2c70e96857e6936fc45095e799e360d3c
 
-The bundled data/flywire.js wraps the original CSR bytes in base64 and retains only positions and counts from the metadata. It contains signed model weights derived from synapse counts, not measured electrical strengths. The optional control shuffles connection targets at runtime. No pretrained answer weights are included.
+The bundled data/flywire.bin contains the original CSR bytes. The file data/positions.json retains the projected coordinates from the metadata. The signed model weights are derived from synapse counts. They do not measure electrical strengths. The optional control shuffles connection targets at runtime. The archived data/benchmark.json records results from the previous implementation for comparison. The learner never reads this file.
 
 ## References
 
@@ -21,5 +21,5 @@ The bundled data/flywire.js wraps the original CSR bytes in base64 and retains o
 - Shiu et al. (2024). [A Drosophila computational brain model reveals sensorimotor processing](https://doi.org/10.1038/s41586-024-07763-9). Nature. [Connectivity tables](https://github.com/philshiu/Drosophila_brain_model).
 - [FlyWire neuron annotations](https://github.com/flyconnectome/flywire_annotations).
 
-Three.js r160 is distributed under the MIT license included at vendor/three.LICENSE.txt. The FlyWire data license is separate.
+The MIT license covers FlyMath code. The FlyWire data license is separate.
 

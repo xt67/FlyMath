@@ -1,5 +1,9 @@
-FlyMath.html
+__pycache__/
+*.py[cod]
+.venv/
+runs/
+*.npz
+python-results.json
 *.zip
+.pytest_cache/
 .DS_Store
-node_modules/
-
