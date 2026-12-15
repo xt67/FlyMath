@@ -1,0 +1,4 @@
+# Keep source classification explicit and protect the original FlyWire bytes.
+*.py linguist-language=Python
+*.html linguist-language=HTML
+data/flywire.bin binary
