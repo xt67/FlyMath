@@ -31,7 +31,7 @@
   <section id="stage" aria-label="3D fruit fly classroom">
     <canvas id="world" aria-label="Drag to orbit the virtual fly and desk"></canvas>
     <div id="fallback"></div>
-    <div class="cam"><span class="camId"><i></i> CAM 01</span> Classroom</div>
+    <div class="cam"><span class="camId"><i></i> CAM 01</span> <span id="phase">Classroom</span></div>
     <button class="overlay square" id="center" title="Reset camera" aria-label="Reset camera"><svg><use href="#focus"/></svg></button>
     <div class="stageFoot"><span class="species"><em>Drosophila melanogaster</em><small>Virtual specimen 01</small></span><span class="drag">Drag to orbit</span></div>
   </section>
@@ -48,37 +48,39 @@
     </div>
     <div class="graph"><canvas id="accuracy" aria-label="Held-out accuracy over training"></canvas></div>
     <div class="row exam"><span id="summary"></span><button class="link" id="test">Review test ↗</button></div>
-    <div class="row speed"><button class="link" id="pass" title="Train 80 more examples">Run 80 trials</button><div id="speeds" role="group" aria-label="Trials per second"></div></div>
+    <div class="row speed"><button class="link" id="pass" title="Train 80 more examples">Run 80 trials</button><div id="speeds" role="group" aria-label="Target trials per second"></div></div>
     <div class="actions">
      <button class="primary" id="toggle"></button>
      <button id="single" title="Train one example"><svg><use href="#step"/></svg>Step</button>
      <button class="square" id="resetBtn" aria-label="Reset lesson" title="Reset lesson"><svg><use href="#reset"/></svg></button>
     </div>
+    <div class="row checkpoint"><span id="changes">0 / 96 updated</span><button class="link" id="load">Load trained model</button></div>
   </section>
   <section class="panel brain">
     <div class="row"><h2><svg><use href="#pulse"/></svg>Neural activity</h2><span class="note" id="circuitLabel">FlyWire v783</span></div>
     <div class="signal">
       <div class="map"><canvas id="cells" aria-label="Projection of 1,997 neuron positions"></canvas></div>
-      <div class="wave"><div class="legend"><span class="mint">● <span>Input</span></span><span class="lilac">● <span>Internal</span></span><small>12 steps</small></div>
+      <div class="wave"><div class="legend"><span class="mint">● <span>Input</span></span><span class="lilac">● <span>Internal</span></span><small id="frameNo">12 steps</small></div>
       <canvas id="trace" aria-label="Mean absolute cell activity during the displayed question"></canvas></div>
     </div>
-    <div class="row foot"><span><b>1,997</b> neurons</span><span><b>86,137</b> connections</span><span>Rate model</span></div>
+    <div class="row foot"><span><b>1,997</b> neurons</span><span><b>86,137</b> connections</span><button class="link" id="inspect">Weights ↗</button></div>
   </section>
   <section class="panel log">
     <div class="row"><h2><svg><use href="#list"/></svg>Recent trials</h2><button class="link" id="all">View log ↗</button></div>
     <div id="recent"></div>
   </section>
  </div>
- <footer>FlyWire Consortium · v783 subset via <a href="https://github.com/krezio/fly-arithmetic">fly-arithmetic</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> <span>Local simulation · v0.1</span></footer>
+ <footer>FlyWire Consortium · v783 subset via <a href="https://github.com/krezio/fly-arithmetic">fly-arithmetic</a> · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a> <span>Browser simulation · v0.2</span></footer>
 </main>
 <dialog id="dialog"><div class="row"><h2 id="title"></h2><button id="closeBtn" class="square" aria-label="Close"><svg><use href="#close"/></svg></button></div><div id="content"></div></dialog>
 <template id="about">
- <p>FlyMath trains a numeric predictor using activity from a fixed network. The virtual fly reacts to each training step. Its movements are illustrative.</p>
+ <p>FlyMath simulates a small part of a fruit fly’s smell circuit using published FlyWire connectivity. All training runs here in your browser. No living animal is connected.</p>
  <h3>What learns?</h3>
- <p>Two numbers drive groups of input cells in a 1,997-neuron olfactory subnetwork. The model simulates 12 steps. A separate 65-weight predictor learns from the signed error after each guess. The fly wiring stays fixed. The model receives numbers directly, without reading the screen.</p>
+ <p>Two numbers stimulate groups of input cells directly. The model runs 12 steps from rest. At step 9 a fixed decoder compares the response with the original circuit on the same input. After predicting, the model uses the error to update 96 existing connection strengths by backpropagation through time and recursive Gauss–Newton updates. Each connection keeps its sign.</p>
+ <p>The 240-trial checkpoint for each FlyWire lesson comes from three passes over the training set. You can resume it or reset to the original wiring. The fly’s posture and wings visualise population activity. The model has no simulated eyes or biomechanical motor system.</p>
  <h3>What do the charts mean?</h3>
- <p>The dots use measured neuron positions, with brightness based on simulated activity. The two lines show mean absolute activity per cell in the input and internal populations. These are rates, not spike counts. Before the first trial you see a preview of the first input.</p>
- <p>Each lesson has its own weights. The 80 training pairs exclude 20 fixed test pairs, including reversed pairs. Accuracy counts exact matches after rounding to the nearest integer or half unit for integrals. Mean error is the average absolute difference after rounding. The test runs every five trials and when paused.</p>
+ <p>Dots show measured positions and simulated activity. The lines show mean absolute activation per population, not spikes. Each trial plays back its computed states, with some frames skipped at high speeds. Before training you see a preview of the first input.</p>
+ <p>Each lesson has its own weights. The 80 training pairs exclude 20 test pairs, including reversals. Accuracy counts exact matches after rounding to the nearest integer or half unit for integrals. Mean error is the average absolute difference after rounding. The test runs every 20 continuous trials and on pause or step.</p>
  <h3>Try the control</h3>
  <p>Switch wiring to Shuffled to randomise connection destinations while preserving the number of inputs and outputs per neuron. Train for the same trial count and compare. Both conditions use identical question order and numeric encoding.</p>
  <p>Derivatives cover f(x) = ax² at x = b. Integrals cover ax from 0 to b. Inputs run from 0 to 9. These narrow tasks measure numeric prediction, not symbolic reasoning or learning in a living animal.</p>
@@ -87,6 +89,7 @@
 </template>
 <script src="vendor/three.min.js"></script>
 <script src="data/flywire.js"></script>
+<script src="data/trained.js"></script>
 <script src="engine.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>

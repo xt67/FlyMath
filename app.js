@@ -4,14 +4,14 @@
   const {Circuit,Session,lessons}=FlyMath;
   const icon=id=>'<svg><use href="#'+id+'"/></svg>';
   const circuits={}, memory={};
-  let model, key, exam, sample, playing=false, timer, speed=4, lastSave=0;
+  let model, key, exam, sample, playing=false, timer, speed=1, lastSave=0, remaining=0, sequence=0, cursor=12;
   for(const [id,task] of Object.entries(lessons)) $('lesson').add(new Option(task.name,id));
   function setSpeed(value){
     speed=value;
     for(const btn of $('speeds').children) btn.setAttribute('aria-pressed',btn.value==speed);
     if(playing) schedule();
   }
-  for(const n of [1,4,16,64]){
+  for(const n of [1,2,4,16]){
     const b=document.createElement('button');
     b.textContent=n+'×';b.title=n+' trials per second';b.value=n;
     b.onclick=()=>setSpeed(n);$('speeds').append(b);
@@ -22,14 +22,14 @@
     memory[key]=model.save();
     try{
       localStorage.setItem(key,JSON.stringify(memory[key]));
-      localStorage.setItem('flymath-v1-last',key);
+      localStorage.setItem('flymath-v2-last',key);
       $('saved').textContent='Saved locally';
     }catch{ $('saved').textContent='Memory only'; }
   }
   function openLesson(reset=false){
     if(model&&!reset) pause();
     const wiring=$('wiring').value, lesson=$('lesson').value;
-    key='flymath-v1-'+wiring+'-'+lesson;
+    key='flymath-v2-'+wiring+'-'+lesson;
     if(!circuits[wiring]) circuits[wiring]=new Circuit(FLY_DATA,wiring==='shuffle');
     let saved=memory[key];
     if(!reset&&!saved){
@@ -38,18 +38,21 @@
     model=new Session(circuits[wiring],lesson,reset?null:saved);
     $('circuitLabel').textContent=wiring==='fly'?'FlyWire v783':'Shuffled control';
     exam=model.evaluate();
-    const row=model.recent[0]||{...model.score(model.next()),answer:null,guess:null,correct:null};
-    show(row);buttons();metrics();persist();
+    preview();buttons();metrics();persist();
+  }
+  function preview(){
+    show({...model.score(model.next()),answer:null,guess:null,correct:null});
+    $('load').hidden=model.circuit.rewire||!globalThis.FLY_TRAINED;
   }
   function buttons(){
     $('toggle').innerHTML=playing?icon('pause')+'Pause':icon('play')+(model.trials?'Resume':'Start training');
     $('status').textContent=playing?'Training':model.trials?'Paused':'Ready';
     $('status').classList.toggle('go',playing);
-    $('single').disabled=playing;
+    $('pass').disabled=$('single').disabled=playing;
     $('single').title=playing?'Pause before stepping':'Train one example';
   }
   function pause(){
-    clearTimeout(timer);playing=false;
+    clearTimeout(timer);playing=false;remaining=0;
     exam=model.evaluate();buttons();metrics();persist();
   }
   function schedule(){
@@ -57,21 +60,35 @@
   }
   function tick(){
     const row=model.train();
-    if(!playing||model.trials%5===0) exam=model.evaluate();
+    if(!playing||model.trials%20===0) exam=model.evaluate();
     show(row);metrics();
+    if(remaining){
+      remaining--;
+      if(!remaining){pause();return}
+      $('status').textContent=remaining+' left';
+    }
     if(!playing||Date.now()-lastSave>3000) persist();
     if(playing) schedule();else buttons();
   }
   $('toggle').onclick=()=>{if(playing)pause();else{playing=true;buttons();tick()}};
   $('single').onclick=tick;
-  $('pass').onclick=()=>{
-    pause();
-    for(let i=1;i<=80;i++){
-      const row=model.train();
-      if(i%5===0)exam=model.evaluate();
-      if(i===80)show(row);
-    }
-    pause();
+  $('pass').onclick=()=>{remaining=80;playing=true;buttons();tick()};
+  $('load').onclick=()=>{
+    dialog('Load trained '+model.task.name.toLowerCase()+' model?',
+      '<p>Replace this run with its 240-trial checkpoint. You can keep training from there. Export first if you want a copy of the current weights.</p><button id="confirmLoad" class="primary">Load checkpoint</button>');
+    $('confirmLoad').onclick=()=>{
+      const data=FLY_TRAINED[model.key];
+      const cov=Array.from(new Float64Array(Uint8Array.from(atob(data.cov),c=>c.charCodeAt(0)).buffer));
+      model=new Session(model.circuit,model.key,{...data,cov,history:data.history.slice(),recent:data.recent.slice()});
+      $('dialog').close();preview();pause();
+    };
+  };
+  $('inspect').onclick=()=>{
+    const {selected,w}=model.circuit;
+    const rows=selected.map(({j,src,dest},k)=>({src,dest,initial:w[j],current:model.edgeWeights[j],delta:model.weights[k]}));
+    rows.sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
+    const body=rows.map(r=>'<tr><td>'+r.src+' → '+r.dest+'</td><td>'+r.initial.toFixed(5)+'</td><td>'+r.current.toFixed(5)+'</td><td>'+r.delta.toExponential(2)+'</td></tr>').join('');
+    dialog('Connection strengths','<p>96 trainable edges, largest changes first. Numbers identify cells in this subset. All other connections stay fixed.</p><table class="weights"><thead><tr><th>Edge</th><th>Start</th><th>Now</th><th>Change</th></tr></thead><tbody>'+body+'</tbody></table>');
   };
   $('lesson').onchange=$('wiring').onchange=()=>openLesson();
   $('center').onclick=()=>lab.reset();
@@ -89,6 +106,7 @@
     }).join('')+'</tbody></table>';
   }
   function metrics(){
+    $('changes').textContent=model.weights.filter(v=>Math.abs(v)>1e-12).length+' / 96 weights changed';
     $('count').textContent=model.trials.toLocaleString('en-US');
     $('score').textContent=exam.percent+'%';
     $('mae').textContent=exam.mae.toFixed(2);
@@ -96,10 +114,29 @@
     drawAccuracy();
   }
   function show(row){
-    sample=model.circuit.encode(row.id);
-    lab.show({...row,name:model.task.name},!!row.trial);
+    const current=++sequence;
+    sample=row.trial?model.lastSample:model.predict(row.id).sample;
+    const message={...row,name:model.task.name};
+    const start=performance.now(),duration=(playing?1000/speed:1000)*.90;
+    let revealed=false;
+    lab.show({...message,guess:null,answer:null,correct:null});
     $('recent').innerHTML=table(model.recent.slice(0,5));
-    drawTrace();drawCells();
+    function playFrame(){
+      if(current!==sequence)return;
+      cursor=row.trial?Math.min(12,1+Math.floor(12*(performance.now()-start)/duration)):8;
+      const state=sample.frames[cursor];
+      let l=0,r=0;
+      for(let i=0;i<state.length;i++)if(model.circuit.mask[i]){
+        if(i%2)l+=Math.abs(state[i]);else r+=Math.abs(state[i]);
+      }
+      lab.signal?.(Math.min(1,(l+r)/model.circuit.out*12),(l-r)/(l+r+1e-8));
+      if(cursor>=9&&!revealed){lab.show(message,true);revealed=true}
+      $('phase').textContent=!row.trial?'Next problem':cursor<9?'Processing':row.correct?'Correct':'Correction';
+      $('frameNo').textContent='Step '+cursor+' / 12';
+      drawTrace();drawCells();
+      if(row.trial&&cursor<12)requestAnimationFrame(playFrame);
+    }
+    playFrame();
   }
   function dialog(title,html){
     pause();
@@ -123,7 +160,8 @@
   };
   $('export').onclick=()=>{
     pause();
-    const payload={version:1,wiring:$('wiring').value,source:'FlyWire v783 via krezio/fly-arithmetic',
+    const payload={version:2,wiring:$('wiring').value,source:'FlyWire v783 via krezio/fly-arithmetic',
+      connections:model.circuit.selected.map(e=>({...e,initial:model.circuit.w[e.j],current:model.edgeWeights[e.j]})),
       state:model.save(),test:exam,trainingIds:model.sets.train};
     const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
     const link=document.createElement('a');link.href=url;link.download=key+'-'+model.trials+'.json';
@@ -174,7 +212,7 @@
       series[0].push(external/(n-out));series[1].push(internal/out);
     }
     const max=Math.max(.05,...series.flat())*1.1;
-    series.forEach((v,k)=>line(c,v.map((y,i)=>[2+(w-7)*i/11,h-7-y/max*(h-14)]),k?violet:mint,h));
+    series.forEach((v,k)=>line(c,v.slice(0,cursor).map((y,i)=>[2+(w-7)*i/11,h-7-y/max*(h-14)]),k?violet:mint,h));
     c.fillStyle='#9babb7';c.fillText(max.toFixed(2),1,10);
   }
   const points=FLY_DATA.positions;
@@ -184,7 +222,7 @@
   function drawCells(){
     const {c,w,h}=plot('cells'),[x1,x2,y1,y2]=bounds;
     const scale=Math.min((w-12)/(x2-x1),(h-12)/(y2-y1));
-    const state=sample.frames[8];
+    const state=sample.frames[cursor];
     projected.forEach(([x,y],i)=>{
       const v=Math.abs(state[i]),r=1.25+v*2.6;
       c.globalAlpha=Math.min(.98,.32+v*2.3);
@@ -194,7 +232,7 @@
     c.globalAlpha=1;
   }
   try {
-    const last=localStorage.getItem('flymath-v1-last')?.split('-');
+    const last=localStorage.getItem('flymath-v2-last')?.split('-');
     if(last&&lessons[last[3]]&&['fly','shuffle'].includes(last[2])){
       $('lesson').value=last[3];$('wiring').value=last[2];
     }
@@ -202,4 +240,3 @@
   openLesson();
   new ResizeObserver(()=>{drawAccuracy();drawTrace();drawCells()}).observe($('stage'));
 })();
-

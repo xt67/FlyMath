@@ -176,6 +176,8 @@
     }
   }
   let yaw=0,pitch=0,down=null,zoom=1,last=-10000,active=false;
+  let activity=0,balance=0,drive=0,tilt=0;
+  function signal(rate,asymmetry){drive=rate;tilt=asymmetry}
   const canvas=renderer.domElement;
   canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY,yaw,pitch];canvas.setPointerCapture(e.pointerId)});
   canvas.addEventListener('pointermove',e=>{
@@ -200,11 +202,16 @@
     const distance=Math.max(7.45,14.8/cam.aspect)*zoom;
     cam.position.set(.18+distance*Math.sin(yaw),1.26+distance*(.155+pitch),distance*Math.cos(yaw));
     cam.lookAt(.18,1.26,0);
-    body.position.y=1.21+.012*Math.sin(3*t);
-    head.rotation.z=.04*Math.cos(1.6*t)+.17*kick;
-    head.rotation.y=.047*Math.sin(1.3*t);
-    wings.forEach((w,i)=>{w.rotation.z=.32+.026*Math.sin(2*t+i)+kick*.135*Math.sin(52*t+i*.8);});
-    keyMat.emissiveIntensity=active?1+kick*2:.42;
+    activity+=.42*((reduce?0:drive)-activity);
+    balance+=.42*((reduce?0:tilt)-balance);
+    body.position.y=1.21+.038*activity+.006*Math.sin(3*t);
+    head.rotation.z=.29*activity;
+    head.rotation.y=balance*.9;
+    wings.forEach((w,i)=>{
+      w.rotation.z=.30+activity*(.34+.13*Math.sin(29*t+i*.8));
+      w.rotation.y=(i?-1:1)*(.37+.26*activity)+balance*.3;
+    });
+    keyMat.emissiveIntensity=.42+activity*2+(active?kick:0);
     renderer.render(scene,cam);
   }
   requestAnimationFrame(frame);
@@ -229,6 +236,6 @@
     ctx.fillText('TARGET  '+(row.answer??'—'),761,586);
     tex.needsUpdate=true;
   }
-  window.lab={show,reset};
+  window.lab={show,reset,signal};
 })();
 

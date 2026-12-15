@@ -96,16 +96,18 @@ test('offline classroom, step, pause, test review, lesson change and reset',()=>
     }
   }
   const store=new Map();
+  let scheduled;
+  els.confirmLoad=node();
   const env={document,console,atob,devicePixelRatio:1,performance,addEventListener:noop,
     THREE:{...T,WebGLRenderer:Renderer},matchMedia:()=>({matches:false}),
-    requestAnimationFrame:f=>{frame=f},setTimeout:noop,clearTimeout:noop,
+    requestAnimationFrame:f=>{frame=f},setTimeout:f=>{scheduled=f},clearTimeout:()=>{scheduled=undefined},
     localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
     Option:class{constructor(text,value){this.value=value}},
     ResizeObserver:class{observe(){}}
   };
   env.window=env;
   const context=vm.createContext(env);
-  for(const f of ['data/flywire.js','engine.js','scene.js','app.js'])
+  for(const f of ['data/flywire.js','data/trained.js','engine.js','scene.js','app.js'])
     vm.runInContext(fs.readFileSync(path.join(root,f),'utf8'),context,{filename:f});
   frame(5000);assert.ok(objects>180);
   assert.equal(els.count.textContent,'0');els.single.onclick();
@@ -116,9 +118,49 @@ test('offline classroom, step, pause, test review, lesson change and reset',()=>
   els.lesson.value='diff';els.lesson.onchange();assert.equal(els.count.textContent,'0');
   els.lesson.value='add';els.lesson.onchange();assert.equal(els.count.textContent,'2');
   els.resetBtn.onclick();els.clear.onclick();assert.equal(els.count.textContent,'0');
-  els.pass.onclick();assert.equal(els.count.textContent,'80');assert.equal(els.score.textContent,'100%');
+  els.pass.onclick();for(let k=1;k<80;k++)scheduled();
+  assert.equal(els.count.textContent,'80');assert.equal(els.score.textContent,'100%');
   els.wiring.value='shuffle';els.wiring.onchange();assert.equal(els.count.textContent,'0');
   els.wiring.value='fly';els.wiring.onchange();assert.equal(els.count.textContent,'80');
+  els.load.onclick();els.confirmLoad.onclick();assert.equal(els.count.textContent,'240');
+  els.inspect.onclick();assert.equal(els.content.innerHTML.match(/<tr>/g).length,97);
+  els.single.onclick();assert.equal(els.count.textContent,'241');
   assert.ok(store.size>=3);
 });
 
+test('backprop matches central differences and updates only selected edges',()=>{
+  const m=new Session(c,'mul');
+  const sample=c.encode(67,m.edgeWeights,true),jac=c.gradient(sample,m.edgeWeights);
+  for(const k of [0,12,33,48,79,95]){
+    const j=c.selected[k].j,w=m.edgeWeights[j],eps=1e-6;
+    m.edgeWeights[j]=w+eps;const plus=c.encode(67,m.edgeWeights).value;
+    m.edgeWeights[j]=w-eps;const minus=c.encode(67,m.edgeWeights).value;
+    m.edgeWeights[j]=w;
+    const numeric=(plus-minus)/(2*eps);
+    assert.ok(Math.abs(numeric-jac[k])<1e-5*(1+Math.abs(numeric)));
+  }
+  step(m,12);
+  const selected=new Set(c.selected.map(e=>e.j));
+  assert.equal(selected.size,96);
+  let changed=0;
+  m.edgeWeights.forEach((v,j)=>{
+    if(v!==c.w[j]){ changed++;assert.ok(selected.has(j));assert.ok(v*c.w[j]>0) }
+  });
+  assert.ok(changed>0);
+  assert.notEqual(m.predict(67).raw,0);
+  assert.equal(new Session(c,'mul').predict(67).raw,0);
+});
+test('all published checkpoints match benchmark results and keep training',()=>{
+  require('../data/trained');
+  const records=require('../data/benchmark.json');
+  assert.equal(records.length,50);
+  for(const data of Object.values(FLY_TRAINED)){
+    const cov=Array.from(new Float64Array(Uint8Array.from(atob(data.cov),c=>c.charCodeAt(0)).buffer));
+    const m=new Session(c,data.key,{...data,cov,history:[],recent:[]});
+    const expected=records.find(r=>!r.control&&r.key===data.key&&r.seed===data.seed);
+    assert.equal(m.trials,240);
+    assert.equal(m.evaluate().hits,expected.hits);
+    assert.equal(m.evaluate().mae,expected.mae);
+    m.train();assert.equal(m.trials,241);
+  }
+});
